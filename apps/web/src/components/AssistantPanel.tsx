@@ -1,8 +1,10 @@
 import { Button, ErrorMessage, TextAreaField } from "@fieldnotes/ui";
 import { useState, type FormEvent } from "react";
+import { RESEARCH_ASSISTANT_AGENT_ID, trackAgentEvent } from "../analytics/agentEvents";
 import { api, type ChatMessage } from "../api/client";
 
 export function AssistantPanel() {
+  const [conversationId] = useState(() => crypto.randomUUID());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -13,13 +15,29 @@ export function AssistantPanel() {
     const content = draft.trim();
     if (!content) return;
     const next: ChatMessage[] = [...messages, { role: "user", content }];
+    trackAgentEvent("prompt", {
+      agentId: RESEARCH_ASSISTANT_AGENT_ID,
+      conversationId,
+      messageId: crypto.randomUUID(),
+      content,
+      suggestedPrompt: false,
+      fileUploaded: false,
+    });
     setMessages(next);
     setDraft("");
     setSending(true);
     setError(null);
     try {
-      const { reply } = await api.askAssistant(next);
+      const { reply, model } = await api.askAssistant(next);
       setMessages([...next, { role: "assistant", content: reply }]);
+      trackAgentEvent("agent_response", {
+        agentId: RESEARCH_ASSISTANT_AGENT_ID,
+        conversationId,
+        messageId: crypto.randomUUID(),
+        content: reply,
+        ...(model ? { modelUsed: model } : {}),
+        toolsUsed: [],
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "The assistant could not answer");
     } finally {
