@@ -18,10 +18,23 @@ export function AssistantPanel() {
     setSending(true);
     setError(null);
     try {
-      const { reply } = await api.askAssistant(next);
+      const { reply, model } = await api.askAssistant(next);
+      // Track the answer outcome. A null model means the assistant isn't configured.
+      window.pendo?.track("assistant_answer_received", {
+        success: true,
+        model: model ?? "none",
+        messageCount: next.length,
+        replyLength: reply.length,
+      });
       setMessages([...next, { role: "assistant", content: reply }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The assistant could not answer");
+      const message = err instanceof Error ? err.message : "The assistant could not answer";
+      window.pendo?.track("assistant_answer_received", {
+        success: false,
+        messageCount: next.length,
+        errorMessage: message.slice(0, 100),
+      });
+      setError(message);
     } finally {
       setSending(false);
     }
