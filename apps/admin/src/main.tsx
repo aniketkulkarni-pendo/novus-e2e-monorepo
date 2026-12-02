@@ -4,11 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import "@fieldnotes/ui/styles.css";
 import { App } from "./App";
 import { AdminAuthProvider } from "./auth/AdminAuthContext";
+import { buildId } from "./pendo-build";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
-pendo.initialize({ visitor: { id: "" } });
+pendo.initialize({ visitor: { id: "" }, buildId });
 
 createRoot(root).render(
   <StrictMode>
