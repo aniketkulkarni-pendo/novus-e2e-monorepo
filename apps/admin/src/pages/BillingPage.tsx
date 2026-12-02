@@ -1,6 +1,8 @@
 import { Button, Card, ErrorMessage, SelectField, TextField } from "@fieldnotes/ui";
 import { useEffect, useState, type FormEvent } from "react";
+import { trackAdminEvent } from "../analytics/track";
 import { adminApi, type Billing, type Plan } from "../api/client";
+import { useAdminAuth } from "../auth/AdminAuthContext";
 
 const PLAN_OPTIONS = [
   { value: "free", label: "Free" },
@@ -8,15 +10,28 @@ const PLAN_OPTIONS = [
   { value: "enterprise", label: "Enterprise" },
 ];
 
+const PLAN_RANK: Record<Plan, number> = { free: 0, team: 1, enterprise: 2 };
+
+function planChange(previous: Plan, next: Plan): string {
+  if (PLAN_RANK[next] > PLAN_RANK[previous]) return "upgrade";
+  if (PLAN_RANK[next] < PLAN_RANK[previous]) return "downgrade";
+  return "unchanged";
+}
+
 export function BillingPage() {
+  const { admin } = useAdminAuth();
   const [billing, setBilling] = useState<Billing | null>(null);
+  const [savedBilling, setSavedBilling] = useState<Billing | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     adminApi
       .getBilling()
-      .then(setBilling)
+      .then((loaded) => {
+        setBilling(loaded);
+        setSavedBilling(loaded);
+      })
       .catch((err: Error) => setError(err.message));
   }, []);
 
@@ -27,7 +42,19 @@ export function BillingPage() {
     setSaved(false);
     setError(null);
     try {
-      setBilling(await adminApi.updateBilling(billing));
+      const updated = await adminApi.updateBilling(billing);
+      const previous = savedBilling ?? updated;
+      // Track the saved plan and seat change so upgrades and downgrades are measurable.
+      trackAdminEvent("billing_subscription_updated", {
+        previousPlan: previous.plan,
+        plan: updated.plan,
+        planChange: planChange(previous.plan, updated.plan),
+        previousSeats: previous.seats,
+        seats: updated.seats,
+        ...(admin ? { organizationId: admin.organization.id } : {}),
+      });
+      setBilling(updated);
+      setSavedBilling(updated);
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save billing details");
