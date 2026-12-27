@@ -8,6 +8,8 @@ import { AdminAuthProvider } from "./auth/AdminAuthContext";
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
+pendo.initialize({ visitor: { id: "" } });
+
 createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
