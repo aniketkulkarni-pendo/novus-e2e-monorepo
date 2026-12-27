@@ -65,6 +65,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         plan: user.organization.plan,
       },
     });
+    // Track Event: an admin account passed the role check and a portal session started.
+    pendo.track("Admin signed in", {
+      role: user.role,
+      organization_plan: user.organization.plan,
+    });
   };
 
   const signOut = async () => {

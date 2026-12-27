@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { trackServerEvent } from "../analytics/pendoTrack.js";
 import { endSession, requireAuth, startSession, toProfile, type AuthedLocals } from "../auth.js";
 import { DEMO_PASSWORD, findUserByEmail, organizations } from "../store.js";
 
@@ -31,6 +32,15 @@ authRouter.patch("/me", requireAuth, (req, res: Response<unknown, AuthedLocals>)
     res.status(400).json({ error: "Name is required" });
     return;
   }
-  res.locals.user.name = name;
-  res.json(toProfile(res.locals.user, res.locals.organization));
+  const { user, organization } = res.locals;
+  const nameChanged = user.name !== name;
+  user.name = name;
+  // Track Event: the display name was saved on the server.
+  trackServerEvent("Profile updated", user.id, organization.id, {
+    updated_field: "name",
+    name_changed: nameChanged,
+    user_role: user.role,
+    organization_plan: organization.plan,
+  });
+  res.json(toProfile(user, organization));
 });

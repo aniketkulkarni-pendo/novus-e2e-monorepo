@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { trackServerEvent } from "../analytics/pendoTrack.js";
 import { requireAdmin, requireAuth, type AuthedLocals } from "../auth.js";
 import { users, type Plan, type Role } from "../store.js";
 
@@ -30,6 +31,8 @@ adminRouter.patch("/users/:id", (req: Request<{ id: string }>, res: Res) => {
     res.status(404).json({ error: "User not found" });
     return;
   }
+  const previousRole = user.role;
+  const previousActive = user.active;
   const { role, active } = req.body ?? {};
   if (role !== undefined) {
     if (!ROLES.includes(role)) {
@@ -48,6 +51,26 @@ adminRouter.patch("/users/:id", (req: Request<{ id: string }>, res: Res) => {
       return;
     }
     user.active = active;
+  }
+  const actor = res.locals.user;
+  // Track Event: a member's role was updated (fires only when the role actually changed).
+  if (user.role !== previousRole) {
+    trackServerEvent("Member role changed", actor.id, res.locals.organization.id, {
+      member_id: user.id,
+      previous_role: previousRole,
+      new_role: user.role,
+      changed_by_role: actor.role,
+    });
+  }
+  // Track Event: a member was deactivated or reactivated (fires only on a status transition).
+  if (user.active !== previousActive) {
+    trackServerEvent("Member status changed", actor.id, res.locals.organization.id, {
+      member_id: user.id,
+      member_role: user.role,
+      active: user.active,
+      status_change: user.active ? "reactivated" : "deactivated",
+      changed_by_role: actor.role,
+    });
   }
   res.json({
     id: user.id,
