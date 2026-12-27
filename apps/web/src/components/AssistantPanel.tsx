@@ -2,7 +2,10 @@ import { Button, ErrorMessage, TextAreaField } from "@fieldnotes/ui";
 import { useState, type FormEvent } from "react";
 import { api, type ChatMessage } from "../api/client";
 
+const RESEARCH_ASSISTANT_AGENT_ID = "kGHcWMGxseFA_Xk7d3MDtebcBsE";
+
 export function AssistantPanel() {
+  const [conversationId] = useState(() => crypto.randomUUID());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -17,9 +20,24 @@ export function AssistantPanel() {
     setDraft("");
     setSending(true);
     setError(null);
+    window.pendo?.trackAgent("prompt", {
+      agentId: RESEARCH_ASSISTANT_AGENT_ID,
+      conversationId,
+      messageId: crypto.randomUUID(),
+      content,
+      suggestedPrompt: false,
+      fileUploaded: false,
+    });
     try {
       const { reply, model } = await api.askAssistant(next);
       setMessages([...next, { role: "assistant", content: reply }]);
+      window.pendo?.trackAgent("agent_response", {
+        agentId: RESEARCH_ASSISTANT_AGENT_ID,
+        conversationId,
+        messageId: crypto.randomUUID(),
+        content: reply,
+        ...(model ? { modelUsed: model } : {}),
+      });
       window.pendo?.track("assistant_query_completed", {
         message_count: next.length + 1,
         model: model ?? "unknown",
