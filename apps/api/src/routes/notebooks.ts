@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { requireAuth, type AuthedLocals } from "../auth.js";
 import { trackNotebookObjectEvent } from "../analytics/objectTrack.js";
+import { trackServerEvent } from "../analytics/pendoTrack.js";
 import { addNote, createNotebook, notebooks, touch, type Notebook } from "../store.js";
 
 export const notebooksRouter = Router();
@@ -62,8 +63,19 @@ notebooksRouter.patch("/:id", (req: Request<{ id: string }>, res: Res) => {
     res.status(400).json({ error: "Title is required" });
     return;
   }
+  const previousTitle = notebook.title;
   notebook.title = title;
   notebook.updatedAt = touch();
+  // Track Event: the notebook title was updated (fires only when the title actually changed).
+  if (title !== previousTitle) {
+    trackServerEvent("Notebook renamed", res.locals.user.id, notebook.organizationId, {
+      notebook_id: notebook.id,
+      title_length: title.length,
+      note_count: notebook.notes.length,
+      notebook_shared: notebook.sharedAt !== null,
+      user_role: res.locals.user.role,
+    });
+  }
   res.json(summary(notebook));
 });
 
@@ -114,6 +126,14 @@ notebooksRouter.patch(
     note.body = body;
     note.updatedAt = touch();
     notebook.updatedAt = note.updatedAt;
+    // Track Event: the note body was updated on the server.
+    trackServerEvent("Note updated", res.locals.user.id, notebook.organizationId, {
+      notebook_id: notebook.id,
+      note_id: note.id,
+      body_length: body.length,
+      notebook_shared: notebook.sharedAt !== null,
+      user_role: res.locals.user.role,
+    });
     res.json(note);
   }
 );

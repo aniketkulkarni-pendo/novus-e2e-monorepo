@@ -28,6 +28,8 @@ Sign in with any seeded user and the password `fieldnotes`:
 
 The assistant calls OpenAI when `OPENAI_API_KEY` is set (model from `OPENAI_MODEL`, default `gpt-4o-mini`) and replies with a not-configured message otherwise. Data lives in memory and resets when the API restarts.
 
+The API sends server-side Pendo Track Events when `PENDO_TRACK_EVENT_SECRET` is set (host from `PENDO_DATA_HOST`, default `data.pendo-dev.pendo-dev.com`) and skips them otherwise. Keep the secret in `.env` or your secret manager, never in the repository.
+
 ```bash
 npm run typecheck   # every workspace
 npm run build       # api to dist/, apps to dist/

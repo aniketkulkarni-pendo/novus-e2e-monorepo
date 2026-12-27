@@ -56,6 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         plan: profile.organization.plan,
       },
     });
+    // Track Event: a session token was issued and the researcher profile identified.
+    pendo.track("Researcher signed in", {
+      role: profile.role,
+      organization_plan: profile.organization.plan,
+    });
   };
 
   const signOut = async () => {
