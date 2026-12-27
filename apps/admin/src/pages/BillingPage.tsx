@@ -1,5 +1,6 @@
 import { Button, Card, ErrorMessage, SelectField, TextField } from "@fieldnotes/ui";
 import { useEffect, useState, type FormEvent } from "react";
+import "../analytics/pendo";
 import { adminApi, type Billing, type Plan } from "../api/client";
 
 const PLAN_OPTIONS = [
@@ -26,9 +27,16 @@ export function BillingPage() {
     event.preventDefault();
     setSaved(false);
     setError(null);
+    const previousPlan = billing.plan;
     try {
-      setBilling(await adminApi.updateBilling(billing));
+      const updated = await adminApi.updateBilling(billing);
+      setBilling(updated);
       setSaved(true);
+      window.pendo?.track("billing_updated", {
+        plan: updated.plan,
+        seats: updated.seats,
+        previous_plan: previousPlan,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save billing details");
     }
