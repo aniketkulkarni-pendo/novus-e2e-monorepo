@@ -27,7 +27,7 @@ function NoteItem({
     return (
       <li>
         <p>{note.body}</p>
-        <Button variant="secondary" onClick={() => setEditing(true)}>
+        <Button data-novus-id="notebook-edit-a-note" variant="secondary" onClick={() => setEditing(true)}>
           Edit
         </Button>
       </li>
@@ -36,16 +36,16 @@ function NoteItem({
   return (
     <li>
       <form onSubmit={(event) => void save(event)}>
-        <TextAreaField
+        <TextAreaField data-novus-id="notebook-change-note-text"
           id={`note-${note.id}-input`}
           label="Edit note"
           value={body}
           onChange={(event) => setBody(event.target.value)}
         />
-        <Button type="submit" disabled={!body.trim()}>
+        <Button data-novus-id="notebook-save-note-changes" type="submit" disabled={!body.trim()}>
           Save changes
         </Button>{" "}
-        <Button variant="secondary" onClick={() => setEditing(false)}>
+        <Button data-novus-id="notebook-cancel-note-edit" variant="secondary" onClick={() => setEditing(false)}>
           Cancel
         </Button>
       </form>

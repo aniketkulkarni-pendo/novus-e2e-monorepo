@@ -32,7 +32,7 @@ export function UsersPage() {
       key: "role",
       header: "Role",
       render: (member) => (
-        <select
+        <select data-novus-id="users-change-member-role"
           aria-label={`Role for ${member.name}`}
           value={member.role}
           disabled={member.id === admin?.id}
